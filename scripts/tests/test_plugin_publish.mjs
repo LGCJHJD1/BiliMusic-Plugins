@@ -7,12 +7,31 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {test} from 'node:test'
+import {gunzipSync} from 'node:zlib'
 import {buildDesktopV4, createDesktopTrust, verifyDesktopV4Snapshot} from '../plugins/catalog.mjs'
 import {buildPluginArchive} from '../plugins/lib/archive.mjs'
 import {runPublication, verifyPublicWebsite} from '../plugins/publish.mjs'
 import {getPackagePath} from '../plugins/schema.mjs'
 
-async function fixture(t, withOfficial = false) {
+function themeArchive(fields) {
+  const manifest = {...fields, entry: 'code/main.js', contributes: {
+    commands: [{id: 'unused', title: 'Unused'}],
+    themes: [{id: 'one', title: 'One', entry: 'themes/one.json'}, {id: 'two', title: 'Two', entry: 'themes/two.json'}]
+  }}
+  const background = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64')
+  return buildPluginArchive(new Map([
+    ['manifest.json', Buffer.from(JSON.stringify(manifest))],
+    ['code/main.js', Buffer.from('throw new Error("do not run")')],
+    ['assets/unrelated.txt', Buffer.from('not for preview')],
+    ['themes/NOTICE.txt', Buffer.from('Example attribution')],
+    ['themes/one.json', Buffer.from(JSON.stringify({backgrounds: {app: 'assets/paper.png'}}))],
+    ['themes/two.json', Buffer.from(JSON.stringify({backgrounds: {player: 'assets/second.png'}}))],
+    ['assets/paper.png', background],
+    ['assets/second.png', background]
+  ]))
+}
+
+async function fixture(t, withOfficial = false, theme = false) {
   const root = await mkdtemp(join(tmpdir(), 'plugin-publish-test-'))
   t.after(() => rm(root, {recursive: true, force: true}))
   const keys = async name => {
@@ -35,7 +54,7 @@ async function fixture(t, withOfficial = false) {
   await writeFile(join(source, 'registry.json'), JSON.stringify({schemaVersion: 1, revoked: []}))
   const version = '1.0.0'
   const shared = {version, format: 'bmplugin/1', hostApiVersion: 2, minAppVersion: '0.5.0', platforms: ['macos'], permissions: []}
-  const bytes = buildPluginArchive(new Map([['manifest.json', Buffer.from(JSON.stringify({...shared, id, entry: null}))]]))
+  const bytes = theme ? themeArchive({...shared, id}) : buildPluginArchive(new Map([['manifest.json', Buffer.from(JSON.stringify({...shared, id, entry: null}))]]))
   await writeFile(join(packages, version + '.bmplugin'), bytes)
   const icon = 'assets/' + id + '/icon.png'
   await mkdir(join(source, 'assets', id), {recursive: true})
@@ -54,7 +73,7 @@ async function fixture(t, withOfficial = false) {
   const trust = join(root, 'trust.json')
   await createDesktopTrust({output: trust, recoveryPrivateKey: rootPrivate, publicKey: signingPublic, epoch: 1, notBefore: now - 60})
   const previous = join(root, 'previous')
-  await buildDesktopV4({source, output: previous, privateKey, recoveryPublicKey, trust, revision: 1, expiresAt: now + 3600, firstRelease: true})
+  await buildDesktopV4({source, output: previous, privateKey, recoveryPublicKey, trust, revision: 1, expiresAt: now + (theme ? 60 * 86400 : 3600), firstRelease: true})
   const active = await verifyDesktopV4Snapshot({directory: previous, recoveryPublicKey})
   const websiteRoot = join(root, 'website')
   await mkdir(websiteRoot)
@@ -285,4 +304,82 @@ test('publication dates follow versions, survive rebuilds and stay outside signe
   const next = JSON.parse(await readFile(join(data.output, 'index-v4.json')))
   assert.deepEqual(next.plugins[0].releases.map(r => r.publishedAt), [next.issuedAt, old.publishedAt])
   assert.ok(catalog.plugins[0].releases.every(r => !Object.hasOwn(r, 'publishedAt')))
+})
+
+test('scheduled renewal backfills pre-preview catalogs once and revocation prunes previews without changing the original package', async t => {
+  const data = await fixture(t, false, true)
+  const {catalog} = data.active
+  const plugin = catalog.plugins[0]
+  const release = plugin.releases[0]
+  assert.equal(catalog.stylePreviews, undefined)
+  const origin = join(data.websiteRoot, 'original')
+  const oldIndex = JSON.parse(await readFile(join(origin, 'index-v4.json')))
+  delete oldIndex.stylePreviews
+  await writeFile(join(origin, 'index-v4.json'), JSON.stringify(oldIndex))
+  await rm(join(origin, 'previews'), {recursive: true})
+  const before = await data.remote.verifyWebsite()
+  assert.deepEqual(before.catalog, catalog)
+  const backup = join(data.root, 'verified')
+  const result = await runPublication({...data, mode: 'renew', dryRun: false, backup})
+  assert.equal(result.status, 'published')
+  const after = await data.remote.verifyWebsite()
+  assert.deepEqual(after.catalog.plugins, catalog.plugins)
+  assert.deepEqual(await verifyDesktopV4Snapshot({directory: backup, recoveryPublicKey: data.recoveryPublicKey}), after)
+  const files = Object.keys(after.fileDigests).filter(path => path.startsWith('previews/'))
+  const path = `previews/v1/${catalog.keyId}/${release.sha256}.json`
+  assert.equal(files.length, 2)
+  const envelope = JSON.parse(await readFile(join(backup, path)))
+  const plain = gunzipSync(Buffer.from(envelope.payload, 'base64'))
+  const preview = JSON.parse(plain)
+  assert.equal(preview.format, 'bm-style-preview/1')
+  assert.equal(preview.sha256, release.sha256)
+  assert.equal(preview.manifest.entry, null)
+  assert.deepEqual(Object.keys(preview.manifest.contributes), ['themes'])
+  assert.deepEqual(Object.keys(preview.documents), ['themes/one.json', 'themes/two.json'])
+  assert.equal(preview.notices['themes/NOTICE.txt'], 'Example attribution')
+  assert.doesNotMatch(plain.toString(), /do not run|not for preview|unused/)
+  assert.equal(preview.assets['assets/second.png'], preview.assets['assets/paper.png'])
+  const assetPath = `previews/v1/assets/${preview.assets['assets/paper.png']}.bin`
+  assert.equal(after.fileDigests[assetPath], preview.assets['assets/paper.png'])
+  const current = await runPublication({...data, mode: 'renew', dryRun: false, output: join(data.root, 'renew'),
+    remote: {...data.remote, previous: join(data.root, 'next-copy')}})
+  assert.equal(current.status, 'current')
+  await runPublication({...data, revoke: {id: plugin.id, version: release.version}, dryRun: false, output: join(data.root, 'revoked'),
+    remote: {...data.remote, previous: join(data.root, 'revoke-copy')}})
+  const active = join(data.websiteRoot, 'current')
+  for (const name of files) await assert.rejects(readFile(join(active, name)), {code: 'ENOENT'})
+  const original = getPackagePath(plugin, release)
+  assert.deepEqual(await readFile(join(active, original)), await readFile(join(origin, original)))
+  assert.deepEqual(await verifyDesktopV4Snapshot({directory: backup, recoveryPublicKey: data.recoveryPublicKey}), after)
+})
+
+test('a tampered preview or asset fails verification and post-activation failure restores the previous snapshot', async t => {
+  const data = await fixture(t, false, true)
+  const files = Object.keys(data.active.fileDigests)
+  const sidecar = files.find(path => path.startsWith('previews/') && path.endsWith('.json'))
+  const asset = files.find(path => path.endsWith('.bin'))
+  const verify = () => verifyDesktopV4Snapshot({directory: data.previous, recoveryPublicKey: data.recoveryPublicKey})
+  const signed = await readFile(join(data.previous, sidecar))
+  await writeFile(join(data.previous, sidecar), JSON.stringify({...JSON.parse(signed), signature: Buffer.alloc(64).toString('base64')}))
+  await assert.rejects(verify(), /Invalid style preview signature/)
+  await writeFile(join(data.previous, sidecar), signed)
+  await writeFile(join(data.previous, asset), 'corrupt')
+  await assert.rejects(verify(), /Preview asset differs/)
+  const remote = {...data.remote, verifyWebsite: async (snapshot, ...args) => {
+    if (snapshot?.catalog.revision === 2) await writeFile(join(data.websiteRoot, 'current', asset), 'corrupt')
+    return data.remote.verifyWebsite(snapshot, ...args)
+  }}
+  const folder = join(data.source, 'packages', data.id)
+  const file = join(folder, 'plugin.json')
+  const metadata = JSON.parse(await readFile(file))
+  const {changelog, ...fields} = metadata.releases[0]
+  fields.version = '1.0.1'
+  metadata.releases.unshift({...fields, changelog})
+  await writeFile(file, JSON.stringify(metadata))
+  await writeFile(join(folder, '1.0.1.bmplugin'), themeArchive({...fields, id: data.id}))
+  await assert.rejects(runPublication({...data, dryRun: false, remote}), /Preview asset differs/)
+  const candidate = await verifyDesktopV4Snapshot({directory: data.output, recoveryPublicKey: data.recoveryPublicKey})
+  assert.equal(Object.keys(candidate.fileDigests).filter(name => name.startsWith('previews/')).length, 3)
+  assert.equal(await readlink(join(data.websiteRoot, 'current')), 'original')
+  assert.deepEqual(await data.remote.verifyWebsite(), data.active)
 })
