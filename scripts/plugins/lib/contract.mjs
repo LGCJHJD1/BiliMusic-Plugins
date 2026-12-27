@@ -2588,6 +2588,7 @@ const settingField = alternatives('type', {
   integer: object({...settingIdentity, type: one('integer'), min: integer(-Number.MAX_SAFE_INTEGER), max: integer(-Number.MAX_SAFE_INTEGER), default: integer(-Number.MAX_SAFE_INTEGER)}),
   string: object({...settingIdentity, type: one('string'), maxLength: integer(1, 16_384), default: text(16_384, 0)})
 })
+const appearanceDeclaration = object({...titled, entry: value => resource(value) && value.endsWith('.json')})
 const contributions = object(
   {},
   {
@@ -2599,7 +2600,8 @@ const contributions = object(
     providers: array(object({...titled, title: value => text(160)(value) && /\P{White_Space}/u.test(value), contract: boundName, version: integer(1, 65535)}), 50, 1),
     configuration: object({settingsVersion: integer(1, 0xffff_ffff), fields: array(settingField, 200, 1)}),
     iconThemes: array(object({...titled, entry: value => isPackagePath(value) && /^(?:themes|icons)\//.test(value) && value.endsWith('.json')}), 25),
-    themes: array(object({...titled, entry: value => resource(value) && value.endsWith('.json')}), 25),
+    themes: array(appearanceDeclaration, 25),
+    wallpapers: array(appearanceDeclaration, 1, 1),
     activationEvents: array(activation, 4),
     deviceLayout: object({safeArea: object({title: value => text(160)(value) && /\P{White_Space}/u.test(value)})}),
     layouts: array(visualDeclaration('layouts'), 50),
@@ -2633,7 +2635,7 @@ const manifestShape = object(
   },
   {contributes: contributions, dependencies, minWebView: plain, console: consoleConfig}
 )
-const contributionSections = contributes => [contributes.commands, contributes.views, contributes.slots, contributes.settings, contributes.themes, contributes.providers, contributes.iconThemes, contributes.icons, contributes.layouts, contributes.widgets, contributes.effects, contributes.presets]
+const contributionSections = contributes => [contributes.commands, contributes.views, contributes.slots, contributes.settings, contributes.themes, contributes.wallpapers, contributes.providers, contributes.iconThemes, contributes.icons, contributes.layouts, contributes.widgets, contributes.effects, contributes.presets]
 function assertWebViewRequirement(manifest, platforms, permissions, contributes) {
   if (manifest.minWebView !== undefined && (!contributes.views?.some(view => view.renderer !== 'standard') || !validMinimumWebView(manifest.minWebView, platforms, permissions))) {
     throw new PluginError('invalid_argument', 'WebView requirements require a declared page and matching platforms', {field: 'minWebView'})
@@ -4836,6 +4838,13 @@ function assertConfiguration(manifest, contributes) {
   )
     throw new PluginError('invalid_argument', 'Invalid plugin configuration', {field: 'contributes.configuration'})
 }
+function assertWallpaper(manifest, contributes) {
+  if (!contributes.wallpapers) return
+  if (!visualVersionAtLeast(manifest.minAppVersion, '0.6.6')) throw new PluginError('invalid_argument', 'Wallpapers require app 0.6.6', {field: 'minAppVersion'})
+  if (manifest.hostApiVersion !== 2 || manifest.entry !== null || manifest.permissions.length || Object.keys(contributes).length !== 1) {
+    throw new PluginError('invalid_argument', 'Wallpapers require a standalone declarative SDK v2 plugin without permissions', {field: 'contributes.wallpapers'})
+  }
+}
 export function validateManifest(manifest) {
   if (!manifestShape(manifest)) throw new PluginError('invalid_argument', 'Invalid plugin manifest')
   const typed = manifest
@@ -4843,6 +4852,7 @@ export function validateManifest(manifest) {
   if (own(typed, 'console') && !visualVersionAtLeast(typed.minAppVersion, '0.6.6')) {
     throw new PluginError('invalid_argument', 'Console options require app 0.6.6', {field: 'minAppVersion'})
   }
+  assertWallpaper(typed, contributes)
   assertWebViewRequirement(typed, platforms, permissions, contributes)
   assertUniquePermissionNames(permissions)
   assertPermissionPlatforms(permissions, platforms)
@@ -4876,6 +4886,7 @@ export function manifestResources(manifest) {
         ...(contributes.views || []).map(item => (item.renderer === 'standard' ? item.uiEntry : item.entry)),
         ...(contributes.icons || []).map(item => item.entry),
         ...(contributes.themes || []).map(item => item.entry),
+        ...(contributes.wallpapers || []).map(item => item.entry),
         ...(contributes.iconThemes || []).map(item => item.entry),
         ...(contributes.layouts || []).map(item => item.entry),
         ...(contributes.widgets || []).map(item => item.entry),

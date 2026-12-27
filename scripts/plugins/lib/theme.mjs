@@ -52,6 +52,7 @@ export function checkThemePartsVersion(doc, version) {
     if (doc.styles !== undefined || extended)
         throw new PluginError('invalid_argument', 'Theme parts require minAppVersion 0.6.4');
 }
+const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const color = value => typeof value === 'string' && /^#[\da-f]{6}$/i.test(value);
 const map = (value, keys, entry) => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.entries(value).every(([key, data]) => keys.includes(key) && entry(data));
 const assetPaths = (kind, slots, input) => map(input, slots, value => isPackagePath(value) && /^(?:assets|themes)\//.test(value) && value.endsWith(kind === 'fonts' ? '.woff2' : '.png'));
@@ -103,9 +104,23 @@ export function validateThemeDocument(document) {
     compileMaterials(result, 'dark');
     return result;
 }
+const wallpaperBackground = value => layers.background(value) && (value.source ?? 'app') === 'app';
+const wallpaperMode = fields({ background: wallpaperBackground });
+const wallpaperFields = fields({
+    backgrounds: fields({ app: () => true }),
+    customization: value => validCustomization(value) && value.background === 'user',
+    material: fields({ background: wallpaperBackground, light: wallpaperMode, dark: wallpaperMode })
+});
+/** Check the original keys before normal theme validation can expand aliases. */
+export function validateWallpaperDocument(document) {
+    if (!wallpaperFields(document) || !hasOwn(document, 'backgrounds') || !hasOwn(document, 'customization')) {
+        throw new PluginError('invalid_argument', 'Invalid plugin wallpaper document');
+    }
+    return validateThemeDocument(document);
+}
 /** A normal JSON parse discards duplicate keys. Count decoded key occurrences
  * before accepting the parsed value, including escaped spellings of a key. */
-export function parseThemeDocument(text) {
+function parseAppearanceJson(text) {
     if (new TextEncoder().encode(text).length > THEME_LIMITS.document)
         throw new PluginError('invalid_argument', 'Invalid plugin theme size');
     let keys = 0;
@@ -117,7 +132,13 @@ export function parseThemeDocument(text) {
     const count = Array.from(text.matchAll(/"(?:[^"\\]|\\.)*"\s*:?/g)).filter(m => m[0].endsWith(':')).length;
     if (keys !== count)
         throw new PluginError('invalid_argument', 'Invalid plugin theme duplicate key');
-    return validateThemeDocument(value);
+    return value;
+}
+export function parseThemeDocument(text) {
+    return validateThemeDocument(parseAppearanceJson(text));
+}
+export function parseWallpaperDocument(text) {
+    return validateWallpaperDocument(parseAppearanceJson(text));
 }
 // Resolve authoring references in both modes. Intern repeated paints within
 // this document only. Old themes are never reserialized by the packager.
@@ -166,7 +187,7 @@ export function packageTheme(doc) {
 const pngHeader = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52];
 const uint32 = (bytes, index) => bytes[index] * 0x1000000 + bytes[index + 1] * 0x10000 + bytes[index + 2] * 0x100 + bytes[index + 3];
 export function validThemeAsset(kind, bytes) {
-    if (!(bytes instanceof Uint8Array) || !Object.hasOwn(THEME_ASSET_SLOTS, kind) || bytes.length > THEME_LIMITS[kind])
+    if (!(bytes instanceof Uint8Array) || !hasOwn(THEME_ASSET_SLOTS, kind) || bytes.length > THEME_LIMITS[kind])
         return false;
     if (kind === 'fonts') {
         return bytes.length >= 48 && uint32(bytes, 0) === 0x774f4632 && uint32(bytes, 8) === bytes.length && uint32(bytes, 16) > 0 && uint32(bytes, 16) <= 3 * 1024 * 1024;
@@ -177,7 +198,6 @@ export function validThemeAsset(kind, bytes) {
 export const ICON_THEME_LIMIT = 256 * 1024;
 const iconOptions = ['viewBox', 'mode', 'strokeWidth', 'strokeLinecap', 'strokeLinejoin'];
 const validSlot = (name) => name.length <= 64 && /^[a-z]/.test(name) && !/\s/.test(name) && name.split('-').every(part => /^[a-z0-9]+$/.test(part));
-const hasOwn = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 const pathData = (value) => typeof value === 'string' && value.length <= 8192 && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]+$/.test(value);
 const finite = (value) => typeof value === 'number' && Number.isFinite(value);
 const decimal = /^[+-]?(?:\d+|\d+\.\d*|\.\d+)$/;

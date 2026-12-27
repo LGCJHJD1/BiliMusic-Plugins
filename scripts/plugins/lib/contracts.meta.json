@@ -1,6 +1,6 @@
 {
   "source": "https://github.com/licpp/BiliMusic-Desktop",
-  "baseCommit": "665032e7b63d1de159135b6abd68cb271365ac95",
+  "baseCommit": "d0c8d97d604d278c816ed90a66661d53e79e8483",
   "sdkVersion": "1.12.0",
   "generator": "pnpm run plugins:contracts -- --market <BiliMusic-Plugins checkout>",
   "resync": "Run the host generator offline from a BiliMusic-Desktop checkout, copy tests/fixtures/m12-parity.json and tests/fixtures/m13-parity.json byte-for-byte to scripts/tests/, update sourceSha256/sha256 in this file, then run node --test scripts/tests/*.mjs.",
@@ -9,8 +9,8 @@
       "vendored": "scripts/plugins/lib/contract.mjs",
       "source": "packages/plugin-sdk/contract.mjs",
       "transform": "oxfmt with the host .oxfmtrc.json",
-      "sourceSha256": "79459624d1864cd0623e5d1680016bd9a80b8c9923ae9ca6221c44fb55ca9b56",
-      "sha256": "ee23e73b670296b565e7317b1a97bf13f4479c36480a457ecd25f1b9321f268f"
+      "sourceSha256": "9e96729c38ed271f44ed1a51e9f5ce55917ab3609f0b1b1d8ef245881b9a8572",
+      "sha256": "a908ddacffe784970a6cfc05ff048b3591736268e0fd132ed3376ebe83b8ed37"
     },
     {
       "vendored": "scripts/tests/protocols.json",

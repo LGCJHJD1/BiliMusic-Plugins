@@ -88,7 +88,7 @@ test('generated visual contract metadata is the shared sample and advertises no 
 test('vendored contracts record their source and share the R47 derived-layout rules', async () => {
   const meta = JSON.parse(await readFile(new URL('../plugins/lib/contracts.meta.json', import.meta.url), 'utf8'))
   assert.equal(meta.source, 'https://github.com/licpp/BiliMusic-Desktop')
-  assert.equal(meta.baseCommit, '665032e7b63d1de159135b6abd68cb271365ac95')
+  assert.equal(meta.baseCommit, 'd0c8d97d604d278c816ed90a66661d53e79e8483')
   assert.match(meta.sdkVersion, /^\d+\.\d+\.\d+$/)
   assert.match(meta.generator, /plugins:contracts.*--market/)
   assert.ok(meta.resync.includes('m12-parity.json'))
@@ -98,7 +98,7 @@ test('vendored contracts record their source and share the R47 derived-layout ru
     ['scripts/plugins/lib/contract.mjs', 'scripts/tests/protocols.json', 'scripts/tests/m12-parity.json', 'scripts/tests/m13-parity.json']
   )
   const expectedSourceSha256 = {
-    'scripts/plugins/lib/contract.mjs': '79459624d1864cd0623e5d1680016bd9a80b8c9923ae9ca6221c44fb55ca9b56',
+    'scripts/plugins/lib/contract.mjs': '9e96729c38ed271f44ed1a51e9f5ce55917ab3609f0b1b1d8ef245881b9a8572',
     'scripts/tests/protocols.json': '5327a6357ba57c8d23f3cc5b4d915697fc6edbb1b61aa79c659b08f1bfe03691',
     'scripts/tests/m12-parity.json': '93e82de67b2a377998495dfe71bb33ae7e22408f6b2eea2b3e3fe5273c5668bd',
     'scripts/tests/m13-parity.json': 'bd98b22f9a45d86feb9804242ba563a43d61abdc63153eac2fc7a7db1647e839'

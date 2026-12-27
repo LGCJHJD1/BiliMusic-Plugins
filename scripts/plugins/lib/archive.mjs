@@ -4,7 +4,7 @@ import {RUNTIME_LIMITS} from './limits.mjs'
 import * as theme from './theme.mjs'
 
 const {VISUAL, expandVisualLayoutDocument, isPackagePath, isVisualDerivedLayoutDocument, manifestResources, validateManifest, validateVisualDocument} = contract
-const {ICON_THEME_LIMIT, validateIconThemeDocument, THEME_ASSET_SLOTS, THEME_LIMITS, parseThemeDocument, checkThemePartsVersion, validThemeAsset} = theme
+const {ICON_THEME_LIMIT, validateIconThemeDocument, THEME_ASSET_SLOTS, THEME_LIMITS, parseThemeDocument, parseWallpaperDocument, checkThemePartsVersion, validThemeAsset} = theme
 const VISUAL_CATEGORIES = ['layouts', 'widgets', 'effects', 'presets']
 
 export const LIMITS = Object.freeze({archive: 16 * 1024 * 1024, expanded: 64 * 1024 * 1024, files: 2048, manifest: 64 * 1024})
@@ -122,10 +122,12 @@ function verifyFiles(files) {
     documents.set(icon.entry, doc)
     check(Object.hasOwn(doc.icons, icon.name), 'Unknown vector icon: ' + icon.name)
   }
-  for (const theme of manifest.contributes?.themes ?? []) {
+  const wallpapers = manifest.contributes?.wallpapers
+  const parseAppearance = wallpapers ? parseWallpaperDocument : parseThemeDocument
+  for (const theme of wallpapers ?? manifest.contributes?.themes ?? []) {
     const source = files.get(theme.entry)
     check(source.length <= THEME_LIMITS.document, `Theme document exceeds its size limit: ${theme.entry}`)
-    const document = parseThemeDocument(textDecoder.decode(source))
+    const document = parseAppearance(textDecoder.decode(source))
     checkThemePartsVersion(document, manifest.minAppVersion)
     const paths = new Set()
     let total = 0
