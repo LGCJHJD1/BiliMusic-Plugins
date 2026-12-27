@@ -81,6 +81,7 @@ bilimusic-plugin dev
 - 首次投稿使用 `<作者>.<插件>` ID，并添加 `plugins/authors/<作者>.json`。作者维护者采用 `{name, github?, url?}`。受控组织由维护者配置，投稿 PR 不能修改白名单。
 - `plugins/packages/<插件 ID>/plugin.json` 保存市场资料和版本记录。可填写 GitHub 仓库或其他 HTTPS 源码地址 `repository`、反馈页 `supportUrl` 和插件级 `maintainers`。新增版本的记录附 `releaseUrl`、`sha256` 与 `size`，并与包内清单对齐。更新时追加版本，保留历史记录。
 - 可选的市场图标和截图放在 `plugins/assets/<插件 ID>/`，使用可分发的 PNG、JPEG 或 WebP，每张最大 3 MiB。主题随包提供主题描述和资源。
+- 主题、图标主题和播放搭配发布时自动生成预览数据，已有版本也会补齐，无需上传预览文件或反复更新截图。可继续提供截图供旧客户端展示。请在对应资源目录保留适用的授权和署名文本，例如 `themes/NOTICE.txt`、`icons/LICENSE.txt` 或 `assets/OFL.txt`。详见[样式插件预览](README.md#样式插件预览)。
 - 在 PR 写明源码提交 SHA、构建方式、依赖锁、已验证平台和权限用途。网络访问须声明具体域名，第三方账号路由需要维护者审核。插件播放使用 B 站来源。
 
 CI 在 PR 更新时报告 L0、L1 或 L2、权限差异、源码检测和沙箱结果。满足条件的 L0 纯声明主题、纯视觉版本更新和展示图片更新可以自动合并。已有作者须提前在作者记录登记其 GitHub 登录名，新作者在投稿时登记自己的登录名。其他分级见 [安全审核](README.md#安全审核)。

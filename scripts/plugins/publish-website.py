@@ -14,6 +14,7 @@ import tempfile
 METADATA = {'index-v4.json', 'catalog-v4.json', 'trust-desktop.json'}
 ASSET = re.compile(
     r'packages/[a-z0-9.-]+/[0-9.]+/[a-f0-9]{64}\.bmplugin'
+    r'|previews/v1/(?:[a-f0-9]{64}/[a-f0-9]{64}\.json|assets/[a-f0-9]{64}\.bin)'
     r'|assets/[a-z0-9.-]+/[a-z0-9][a-z0-9.-]*\.(?:png|jpe?g|webp)'
 )
 
@@ -78,7 +79,16 @@ def update(root, command, args):
         stage = Path(tempfile.mkdtemp(prefix='v4-', dir=root))
         try:
             # Keep older distribution formats and unchanged URLs available.
-            shutil.copytree(release, stage, symlinks=True, dirs_exist_ok=True)
+            # Retain shared assets, but never carry withdrawn or obsolete previews
+            # into the next snapshot. Leave the previous release intact for rollback.
+            previews = set(args.get('previews', []))
+            def ignore(directory, names):
+                relative = Path(directory).relative_to(release)
+                if relative.parts[:2] != ('previews', 'v1'):
+                    return []
+                return [name for name in names if ASSET.fullmatch(str(relative / name))
+                        and str(relative / name) not in previews]
+            shutil.copytree(release, stage, symlinks=True, dirs_exist_ok=True, ignore=ignore)
             for name, descriptor in files.items():
                 if name not in METADATA and not ASSET.fullmatch(name):
                     raise ValueError('Unexpected candidate path')

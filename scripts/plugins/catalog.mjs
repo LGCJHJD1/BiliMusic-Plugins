@@ -1,3 +1,5 @@
+import {gunzipSync} from 'node:zlib'
+import {previewAssetLimit, previewDocumentLimit, previewLimit, previewPath, stylePreviewPayload} from './style-previews.mjs'
 import {releaseHistory} from './release-history.mjs'
 import {createPrivateKey, createPublicKey, createHash, generateKeyPairSync, sign, verify} from 'node:crypto'
 import {chmod, lstat, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile} from 'node:fs/promises'
@@ -101,7 +103,8 @@ function websiteIndex(catalog, authors, plugins, releaseUrls = new Map(), previo
   }
 }
 
-function indexProjection(index) {
+function indexProjection({stylePreviews, ...index}) {
+  if (stylePreviews !== undefined && stylePreviews !== 1) throw new Error('Invalid style preview version')
   const organizations = new Map()
   const authors = index.authors.map(({organization, maintainers, ...author}) => {
     if (organization !== undefined) validateIndexOrganization(organization)
@@ -403,15 +406,38 @@ function checkExpiry(catalog, now, allowExpired) {
   if (!allowExpired && catalog.expiresAt <= now) throw new Error('The plugin catalog has expired')
 }
 
-async function verifyCatalogFiles(reader, catalog, retained) {
+function isRevoked(catalog, plugin, release) {
+  return catalog.revoked.some(item => item.id === plugin.id && item.version === release.version)
+}
+
+async function verifyStylePreview(reader, keyId, publicKey, digest, archive, verifiedAssets) {
+  const expected = stylePreviewPayload(archive, digest)
+  if (!expected) return
+  const path = previewPath(keyId, digest)
+  const compressed = verifyEnvelope(await reader(path, previewLimit), publicKey, previewLimit, 'style preview')
+  const actual = gunzipSync(compressed, {maxOutputLength: previewDocumentLimit})
+  if (!actual.equals(expected.plain)) throw new Error('Style preview differs from verified package: ' + path)
+  for (const [name, asset] of expected.assets) {
+    if (verifiedAssets.has(name)) continue
+    if (!(await reader(name, previewAssetLimit)).equals(asset)) throw new Error('Preview asset differs from verified package: ' + name)
+    verifiedAssets.add(name)
+  }
+}
+
+async function verifyCatalogFiles(reader, catalog, retained, previewKey) {
+  const verifiedAssets = new Set()
   for (const plugin of catalog.plugins) {
     for (const release of plugin.releases) {
       const location = getPackagePath(plugin, release)
       const executable = release.format === 'bmplugin/1'
       const bytes = await reader(location, executable ? executablePackageLimit : packageLimit)
       if (bytes.length !== release.size || sha256(bytes) !== release.sha256) throw new Error(`Package integrity check failed: ${location}`)
-      if (executable) await verifyExecutableManifest(bytes, plugin, release)
-      else validatePackageForRelease(JSON.parse(bytes), plugin, release)
+      if (executable) {
+        const archive = await verifyExecutableManifest(bytes, plugin, release)
+        if (previewKey && !isRevoked(catalog, plugin, release)) {
+          await verifyStylePreview(reader, catalog.keyId, previewKey, release.sha256, archive, verifiedAssets)
+        }
+      } else validatePackageForRelease(JSON.parse(bytes), plugin, release)
       retained?.set(location, bytes)
     }
     for (const path of getAssetPaths(plugin)) {
@@ -717,14 +743,28 @@ async function verifyDesktopV4(reader, root, now, allowExpired = false, retained
   const indexBytes = await reader('index-v4.json', maxPayload)
   const index = JSON.parse(indexBytes)
   if (!isDeepStrictEqual(indexProjection(index), catalog)) throw new Error('V4 website index differs from signed catalog')
-  await verifyCatalogFiles(reader, catalog, retained)
+  await verifyCatalogFiles(reader, catalog, retained, index.stylePreviews === 1 ? mandate.key : undefined)
   retained?.set('trust-desktop.json', trust)
   return {...mandate, catalog, index, catalogDigest: sha256(payload), indexDigest: sha256(indexBytes)}
 }
 
-function writeDesktopV4(target, content, catalog, signer, root, website = catalog) {
+async function writeDesktopV4(target, content, catalog, signer, root, website = catalog) {
+  // Generate from the final release history, including official packages retained
+  // from the previous signed snapshot. No changes to the signed installation schema.
+  for (const plugin of catalog.plugins) {
+    for (const release of plugin.releases) {
+      if (isRevoked(catalog, plugin, release)) continue
+      const archive = await verifyExecutableManifest(content.get(getPackagePath(plugin, release)), plugin, release)
+      const preview = stylePreviewPayload(archive, release.sha256, reason => {
+        console.warn(`Skipped style preview for ${plugin.id}@${release.version}: ${reason}`)
+      })
+      if (!preview) continue
+      content.set(previewPath(catalog.keyId, release.sha256), signEnvelope(preview.compressed, signer, previewLimit))
+      for (const [name, asset] of preview.assets) content.set(name, asset)
+    }
+  }
   const payload = jsonBytes(catalog)
-  const index = jsonBytes(website)
+  const index = jsonBytes({...website, stylePreviews: 1})
   if (payload.length > maxPayload || index.length > maxPayload) throw new Error('The V4 plugin catalog or website index exceeds its size limit')
   content.set('catalog-v4.json', signEnvelope(payload, signer, catalogLimit))
   content.set('index-v4.json', index)
@@ -856,7 +896,7 @@ export async function renewDesktopV4({previous, output, privateKey, recoveryPubl
     if (revoked.some(item => isDeepStrictEqual(item, revoke))) return null
     revoked.push(revoke)
   }
-  if (!revoke && !metadataSource && (remaining > window || (remaining > day && now - active.issuedAt < 7 * day && !isCutover))) return null
+  if (!revoke && !metadataSource && authority.index.stylePreviews === 1 && (remaining > window || (remaining > day && now - active.issuedAt < 7 * day && !isCutover))) return null
   const expiresAt = now + desktopSnapshotLifetime
   if (expiresAt > authority.trust.expiresAt) {
     throw new Error('Desktop signing mandate cannot authorize a full 90-day catalog. Renew the mandate or rotate the signing key.')
