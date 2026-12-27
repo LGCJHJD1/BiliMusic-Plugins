@@ -22,6 +22,7 @@ test('theme archives require 0.6.5 only for extended selectors', () => {
     {part: 'cover-frame'}, {part: 'cover-frame', variant: 'dock'}, {part: 'track-row'},
     {part: 'card', variant: 'item', states: ['current']},
     {part: 'button', variant: 'icon'}, {part: 'button', variant: 'playback'},
+    {part: 'button', variant: 'tab'}, {part: 'button', variant: 'toolbar'},
     {part: 'card', variant: 'collection'}, {part: 'tabs'}, {part: 'tabs', variant: 'line'},
     {part: 'sidebar', variant: 'queue'}, {part: 'titlebar', variant: 'desktop'}
   ]) {
