@@ -1,5 +1,11 @@
 {
   "id": "lgcjhjd",
   "name": "LGCJHJD",
-  "description": "Maintainer of lgcjhjd.annual-report."
+  "description": "Maintainer of lgcjhjd.annual-report.",
+  "maintainers": [
+    {
+      "name": "LGCJHJD",
+      "github": "LGCJHJD"
+    }
+  ]
 }
