@@ -16,6 +16,8 @@ export const THEME_LIMITS = Object.freeze({
     backgrounds: 768 * 1024,
     total: 2 * 1024 * 1024
 });
+/** Host-owned controls. The selected image never becomes a plugin resource. */
+export const THEME_CONTROLS = Object.freeze(['opacity', 'blur', 'brightness', 'saturation', 'panelOpacity', 'chromeOpacity', 'accentFromImage']);
 function needsThemeParts065(rule) {
     if (rule.states?.includes('current'))
         return true;
@@ -36,6 +38,9 @@ function needsThemeParts065(rule) {
 }
 /** Reject theme fields that older hosts cannot decode, including palette-only upgrades. */
 export function checkThemePartsVersion(doc, version) {
+    if (doc.customization !== undefined && !visualVersionAtLeast(version, '0.6.6')) {
+        throw new PluginError('invalid_argument', 'Theme customization requires minAppVersion 0.6.6');
+    }
     if (visualVersionAtLeast(version, '0.6.5'))
         return;
     if (doc.styles?.some(needsThemeParts065)) {
@@ -67,13 +72,24 @@ const layers = {
     overlay: () => true
 };
 const validMaterial = fields({ ...layers, light: fields(layers), dark: fields(layers) });
+function validCustomization(value) {
+    if (!map(value, ['background', 'controls'], () => true))
+        return false;
+    const { background, controls } = value;
+    if (background !== undefined && background !== 'user')
+        return false;
+    if (controls === undefined)
+        return background === 'user';
+    return Array.isArray(controls) && controls.length > 0 && controls.length <= THEME_CONTROLS.length && new Set(controls).size === controls.length && Array.from(controls).every(control => THEME_CONTROLS.includes(control)) && (!controls.includes('accentFromImage') || background === 'user');
+}
 export function validateThemeDocument(document) {
     const channels = ['light', 'dark'];
     const types = Object.keys(THEME_ASSET_SLOTS);
     if (document && typeof document === 'object' && 'values' in document)
         document = expandValues(document, document.values);
     const source = document;
-    if (!map(document, [...channels, ...types, 'material', 'recipes', 'bindings', 'values', 'styles'], () => true) ||
+    if (!map(document, [...channels, ...types, 'material', 'recipes', 'bindings', 'values', 'styles', 'customization'], () => true) ||
+        (source.customization !== undefined && !validCustomization(source.customization)) ||
         (source.material !== undefined && !validMaterial(source.material)) ||
         channels.some(mode => source[mode] !== undefined && !map(source[mode], THEME_TOKENS, color)) ||
         types.some(kind => source[kind] !== undefined && !assetPaths(kind, THEME_ASSET_SLOTS[kind], source[kind])) ||
