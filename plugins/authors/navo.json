@@ -1,5 +1,11 @@
 {
   "id": "navo",
   "name": "navo",
-  "description": "Maintainer of navo themes."
+  "description": "Maintainer of navo themes.",
+  "maintainers": [
+    {
+      "name": "navo",
+      "github": "navostone"
+    }
+  ]
 }
