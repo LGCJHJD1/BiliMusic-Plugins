@@ -1,0 +1,45 @@
+{
+  "id": "licpp.wallpaper",
+  "name": "拾光壁纸",
+  "description": "把喜欢的照片设为 BiliMusic 背景。可调整取景、模糊、亮度、饱和度和不透明度，支持从图片取色。自带一幅晨光湖景。",
+  "category": "theme",
+  "author": "licpp",
+  "keywords": [
+    "壁纸",
+    "背景",
+    "图片",
+    "自定义",
+    "半透明",
+    "毛玻璃",
+    "取色"
+  ],
+  "repository": "https://github.com/licpp/wallpaper",
+  "supportUrl": "https://github.com/licpp/wallpaper/issues",
+  "releases": [
+    {
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "version": "1.0.0",
+      "minAppVersion": "0.6.6",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "sha256": "08a87dc9133f247792ada771cf1f32f2c863e0409de42af2f01d6da4aa760607",
+      "size": 701461,
+      "releaseUrl": "https://github.com/licpp/wallpaper/releases/download/plugin-licpp.wallpaper-v1.0.0/licpp.wallpaper-1.0.0.bmplugin",
+      "changelog": [
+        "支持选择本机图片、分别调整横竖屏取景，为浅色和深色模式设置不同背景。",
+        "可调图片不透明度、模糊、亮度、饱和度、卡片和导航栏不透明度，可选跟随图片取色。"
+      ]
+    }
+  ],
+  "icon": "assets/licpp.wallpaper/icon.png",
+  "screenshots": []
+}
