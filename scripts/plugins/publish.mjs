@@ -12,7 +12,7 @@ const metadata = ['index-v4.json', 'catalog-v4.json', 'trust-desktop.json']
 const metadataDigests = snapshot => Object.fromEntries(metadata.map(name => [name, snapshot.fileDigests[name]]))
 const equals = isDeepStrictEqual
 const withoutDates = ({issuedAt, expiresAt, revision, ...content}) => content
-const allowedFile = /^(?:packages\/[a-z0-9.-]+\/[0-9.]+\/[a-f0-9]{64}\.bmplugin|assets\/[a-z0-9.-]+\/[a-z0-9][a-z0-9.-]*\.(?:png|jpe?g|webp))$/u
+const allowedFile = /^(?:packages\/[a-z0-9.-]+\/[0-9.]+\/[a-f0-9]{64}\.bmplugin|previews\/v1\/(?:[a-f0-9]{64}\/[a-f0-9]{64}\.json|assets\/[a-f0-9]{64}\.bin)|assets\/[a-z0-9.-]+\/[a-z0-9][a-z0-9.-]*\.(?:png|jpe?g|webp))$/u
 
 async function publicationFiles(directory, prefix = '') {
   const files = []
@@ -92,7 +92,7 @@ class WebsiteError extends Error {}
 export async function verifyPublicWebsite({url, recoveryPublicKey, allowExpired = false, saveTo, expected,
   signal = AbortSignal.timeout(180_000)}) {
   const readWebsiteFile = async (path, read) => {
-    const kind = metadata.includes(path) ? path : path.endsWith('.bmplugin') ? 'package' : 'image'
+    const kind = metadata.includes(path) ? path : path.startsWith('previews/') ? 'style preview' : path.endsWith('.bmplugin') ? 'package' : 'image'
     for (let attempt = 1; ; attempt++) {
       if (signal.aborted) throw new WebsiteError('Website snapshot deadline exceeded')
       const timeout = AbortSignal.timeout(kind === 'package' ? 45_000 : 20_000)
@@ -199,7 +199,7 @@ export async function runPublication({source, output, dryRun, mode = 'build', re
     if (!metadata.includes(path) && active.fileDigests[path] === next[path]) continue
     payload[path] = {hash: next[path], content: (await readFile(join(output, path))).toString('base64')}
   }
-  const staged = await remote.website('stage', {...digests, files: payload})
+  const staged = await remote.website('stage', {...digests, files: payload, previews: files.filter(path => path.startsWith('previews/'))})
   const transaction = {...digests, ...staged, hashes: next}
   if (performance.now() >= activationDeadline) {
     await remote.website('discard', transaction)
