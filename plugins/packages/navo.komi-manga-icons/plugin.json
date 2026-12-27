@@ -15,6 +15,28 @@
   "supportUrl": "https://github.com/navostone/bilimusic-themes",
   "releases": [
     {
+      "version": "0.1.1",
+      "format": "bmplugin/1",
+      "hostApiVersion": 1,
+      "minAppVersion": "0.6.2",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "changelog": [
+        "0.1.1：filter 槽图标由漏斗改为三条渐短横线，与整理/手动排序入口语义一致。"
+      ],
+      "releaseUrl": "https://github.com/navostone/bilimusic-themes/releases/download/komi-icons-v0.1.1/navo.komi-manga-icons-0.1.1.bmplugin",
+      "sha256": "2279c3e778b6143fded512f17d2c38e2dd3db83fa06280a879645e2639c51d7b",
+      "size": 34411
+    },
+    {
       "version": "0.1.0",
       "format": "bmplugin/1",
       "hostApiVersion": 1,
