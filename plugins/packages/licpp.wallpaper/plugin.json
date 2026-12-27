@@ -1,8 +1,8 @@
 {
   "id": "licpp.wallpaper",
   "name": "拾光壁纸",
-  "description": "把喜欢的照片设为 BiliMusic 背景。可调整取景、模糊、亮度、饱和度和不透明度，支持从图片取色。自带一幅晨光湖景。",
-  "category": "theme",
+  "description": "为当前主题叠加一张壁纸。可在插件设置里换图、调整取景、模糊和透明度。切换主题时保留壁纸，停用后恢复主题原有背景。",
+  "category": "tool",
   "author": "licpp",
   "keywords": [
     "壁纸",
@@ -16,6 +16,29 @@
   "repository": "https://github.com/licpp/wallpaper",
   "supportUrl": "https://github.com/licpp/wallpaper/issues",
   "releases": [
+    {
+      "format": "bmplugin/1",
+      "version": "1.0.1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.6",
+      "platforms": [
+        "macos",
+        "windows",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [],
+      "sha256": "c964347b8d9e66d69dc50c1348dd0ae4ae97fea904444e60868c0bdcd83ff43d",
+      "size": 699931,
+      "releaseUrl": "https://github.com/licpp/wallpaper/releases/download/plugin-licpp.wallpaper-v1.0.1/licpp.wallpaper-1.0.1.bmplugin",
+      "changelog": [
+        "壁纸可与默认主题或其他插件主题同时使用，切换主题时保留壁纸和取景。",
+        "选图、裁剪和画面调整统一放在「插件设置 → 拾光壁纸」。"
+      ]
+    },
     {
       "format": "bmplugin/1",
       "hostApiVersion": 2,
