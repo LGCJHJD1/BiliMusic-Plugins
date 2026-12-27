@@ -1,0 +1,89 @@
+{
+  "name": "年度听歌报告",
+  "description": "像网易云、QQ 音乐年度报告一样，用数据回顾你这一年在 BiliMusic 的听歌足迹：年度歌单、最爱歌手、听歌日历、高光时刻，还能生成分享长图。",
+  "category": "tool",
+  "keywords": [
+    "年度报告",
+    "听歌统计",
+    "年度总结",
+    "分享"
+  ],
+  "id": "lgcjhjd.annual-report",
+  "author": "lgcjhjd",
+  "icon": "assets/lgcjhjd.annual-report/icon.png",
+  "screenshots": [
+    "assets/lgcjhjd.annual-report/01-cover.png",
+    "assets/lgcjhjd.annual-report/02-overview.png",
+    "assets/lgcjhjd.annual-report/03-top-songs.png",
+    "assets/lgcjhjd.annual-report/04-top-artists.png",
+    "assets/lgcjhjd.annual-report/05-artist-wall.png",
+    "assets/lgcjhjd.annual-report/06-highlights.png",
+    "assets/lgcjhjd.annual-report/07-spring.png"
+  ],
+  "repository": "https://github.com/LGCJHJD/annual-report",
+  "supportUrl": "https://github.com/LGCJHJD/annual-report/issues",
+  "releases": [
+    {
+      "version": "0.1.0",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.0",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "views.open"
+        },
+        {
+          "name": "statistics.read"
+        },
+        {
+          "name": "player.read"
+        },
+        {
+          "name": "files.write",
+          "required": false
+        },
+        {
+          "name": "clipboard.write",
+          "required": false
+        },
+        {
+          "name": "http.request",
+          "scope": {
+            "allow": [
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://api.bilibili.com",
+                "pathPrefix": "/x/web-interface/view"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://api.bilibili.com",
+                "pathPrefix": "/x/tag/archive/tags"
+              }
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "首个版本：15 屏年度听歌报告（年 → 月 → 季）、四季场景页、分享长图、歌曲视频封面。",
+        "支持自建播放统计与本年度之外的宿主同步统计，内置多层 B 站歌曲/歌手识别（含翻唱、Remix、feat. 等）。"
+      ],
+      "releaseUrl": "https://github.com/LGCJHJD/annual-report/releases/download/plugin-lgcjhjd.annual-report-v0.1.0/lgcjhjd.annual-report-0.1.0.bmplugin",
+      "sha256": "a80ff012cc3a8eae4549c30911569a3a3b38d3460b5f684907523ab53cb8f95e",
+      "size": 355215
+    }
+  ]
+}
