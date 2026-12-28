@@ -181,4 +181,98 @@
                   "GET"
                 ],
                 "origin": "https://i0.hdslb.com",
-                "pa
+                "pathPrefix": "/bfs/"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://i1.hdslb.com",
+                "pathPrefix": "/bfs/"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://i2.hdslb.com",
+                "pathPrefix": "/bfs/"
+              }
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "年度主报告统一使用宿主统计，保证全年数字连续；本机自建统计独立展示在附录“本机启用以来”。",
+        "封面改用宿主 referenceArtwork/resolveArtwork 授权引用并声明最小图片域名范围，修复客户端不显示封面问题。",
+        "用视频标题规则清洗宿主未匹配的曲目名，识别失败时即时从标题兜底解析。",
+        "关闭 Vite modulepreload polyfill 减少扫描误报；为车机旧 WebView 补齐 flatMap；存储配额不足时停止重试。",
+        "在探索/搜索页新增「年度听歌报告」入口卡片，并补充插件工具入口。"
+      ],
+      "releaseUrl": "https://github.com/LGCJHJD1/annual-report/releases/download/plugin-lgcjhjd.annual-report-v0.1.1/lgcjhjd.annual-report-0.1.1.bmplugin",
+      "sha256": "226dc26ccc9cd32f76619c7feea8ebc48dbe7b97bf69f4ccd3b92575e817f48a",
+      "size": 370023
+    },
+    {
+      "version": "0.1.0",
+      "format": "bmplugin/1",
+      "hostApiVersion": 2,
+      "minAppVersion": "0.6.0",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "ios",
+        "android",
+        "car",
+        "harmony"
+      ],
+      "permissions": [
+        {
+          "name": "views.open"
+        },
+        {
+          "name": "statistics.read"
+        },
+        {
+          "name": "player.read"
+        },
+        {
+          "name": "files.write",
+          "required": false
+        },
+        {
+          "name": "clipboard.write",
+          "required": false
+        },
+        {
+          "name": "http.request",
+          "scope": {
+            "allow": [
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://api.bilibili.com",
+                "pathPrefix": "/x/web-interface/view"
+              },
+              {
+                "methods": [
+                  "GET"
+                ],
+                "origin": "https://api.bilibili.com",
+                "pathPrefix": "/x/tag/archive/tags"
+              }
+            ]
+          }
+        }
+      ],
+      "changelog": [
+        "首个版本：15 屏年度听歌报告（年 → 月 → 季）、四季场景页、分享长图、歌曲视频封面。",
+        "支持自建播放统计与本年度之外的宿主同步统计，内置多层 B 站歌曲/歌手识别（含翻唱、Remix、feat. 等）。"
+      ],
+      "releaseUrl": "https://github.com/LGCJHJD/annual-report/releases/download/plugin-lgcjhjd.annual-report-v0.1.0/lgcjhjd.annual-report-0.1.0.bmplugin",
+      "sha256": "a80ff012cc3a8eae4549c30911569a3a3b38d3460b5f684907523ab53cb8f95e",
+      "size": 355215
+    }
+  ]
+}
